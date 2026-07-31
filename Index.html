@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>EPCES - PT Tekno Putra Perkasa</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#09090b">
+
+    <!-- External Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #f4f4f5; 
+            background-image: linear-gradient(to right, #e4e4e7 1px, transparent 1px), linear-gradient(to bottom, #e4e4e7 1px, transparent 1px);
+            background-size: 30px 30px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .caution-tape { background: repeating-linear-gradient(-45deg, #f59e0b, #f59e0b 20px, #09090b 20px, #09090b 40px); }
+        .caution-tape-subtle { background: repeating-linear-gradient(-45deg, #fef08a, #fef08a 10px, #f4f4f5 10px, #f4f4f5 20px); }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #e4e4e7; border-radius: 0px; }
+        ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 0px; border: 1px solid #e4e4e7; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+        
+        .smooth-scroll { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .animate-slide-in { animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .animate-pop-in { animation: popIn 0.2s ease-out forwards; }
+
+        .grade-btn { transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1); }
+        .grade-btn:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <div style="display:flex; justify-content:center; align-items:center; height:100vh; font-family:sans-serif; flex-direction:column; background-color: #09090b; color: white;">
+            <i class="fa-solid fa-truck-monster fa-bounce" style="font-size:4.5rem; color:#f59e0b; margin-bottom:20px;"></i>
+            <h2 style="font-weight: 900; font-size: 1.8rem; letter-spacing: 2px; margin-bottom: 5px; color: white;">EPCES SYSTEM</h2>
+            <p style="color: #f59e0b; font-size: 0.8rem; font-weight: bold; letter-spacing: 3px;">PT TEKNO PUTRA PERKASA</p>
+            <p style="color: #a1a1aa; font-size: 0.7rem; margin-top: 20px;">Memuat Aplikasi...</p>
+        </div>
+    </div>
+
+    <script type="text/babel" data-type="module">
+        const { useState, useEffect, useMemo, useRef, Component } = React;
+        const GOOGLE_SCRIPT_URL = "<?= url ?>"; 
+
+        const GRADES = {
+            A: { value: 100, label: 'A', color: 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-[0_4px_0_#059669]', ring: 'ring-emerald-300' },
+            B: { value: 85, label: 'B', color: 'bg-sky-600 hover:bg-sky-700 text-white shadow-[0_4px_0_#0284c7]', ring: 'ring-sky-300' },
+            C: { value: 70, label: 'C', color: 'bg-amber-500 hover:bg-amber-600 text-white shadow-[0_4px_0_#d97706]', ring: 'ring-amber-300' },
+            D: { value: 50, label: 'D', color: 'bg-orange-600 hover:bg-orange-700 text-white shadow-[0_4px_0_#ea580c]', ring: 'ring-orange-300' },
+            E: { value: 40, label: 'E', color: 'bg-rose-600 hover:bg-rose-700 text-white shadow-[0_4px_0_#e11d48]', ring: 'ring-rose-300' }
+        };
+
+        const initialEmployeeData = { name: "", nik: "", position: "", department: "", site: "", supervisor: "", period: "" };
+        const mockOptions = {
+            departments: ['Operation', 'Engineering', 'Maintenance', 'HR', 'Finance', 'HSE', 'Logistic'],
+            sites: ['Pit Panel 1', 'Pit Panel 2', 'ROM Stockpile', 'Port / Jetty', 'Head Office'],
+            positions: ['Operator HD', 'Operator EX', 'Mechanic', 'Supervisor', 'Manager', 'Admin', 'Foreman'],
+            roles: ['Super Admin', 'Admin', 'User']
+        };
+
+        const initialCategories = [
+            { id: 'discipline', name: 'DISCIPLINE', weight: 20, indicators: [{ id: 'd1', name: 'Datang tepat waktu', grade: '' }, { id: 'd2', name: 'Mematuhi jam kerja', grade: '' }, { id: 'd3', name: 'Mematuhi SOP', grade: '' }, { id: 'd4', name: 'Menggunakan APD', grade: '' }, { id: 'd5', name: 'Tidak menerima SP', grade: '' }, { id: 'd6', name: 'Menjaga kebersihan', grade: '' }, { id: 'd7', name: 'Instruksi atasan', grade: '' }, { id: 'd8', name: 'Tidak meninggalkan area', grade: '' }] },
+            { id: 'compliance', name: 'COMPLIANCE', weight: 10, indicators: [{ id: 'c1', name: 'Safety Talk', grade: '' }, { id: 'c2', name: 'Toolbox', grade: '' }, { id: 'c3', name: 'MCU', grade: '' }, { id: 'c4', name: 'Training', grade: '' }, { id: 'c5', name: 'SIMPER', grade: '' }, { id: 'c6', name: 'Lapor kesehatan', grade: '' }, { id: 'c7', name: 'Dokumen', grade: '' }, { id: 'c8', name: 'Patuh kebijakan', grade: '' }] },
+            { id: 'productivity', name: 'PRODUCTIVITY', weight: 20, indicators: [{ id: 'p1', name: 'Target', grade: '' }, { id: 'p2', name: 'Jam operasi', grade: '' }, { id: 'p3', name: 'Idle', grade: '' }, { id: 'p4', name: 'BBM', grade: '' }, { id: 'p5', name: 'Human error', grade: '' }, { id: 'p6', name: 'Jaga unit', grade: '' }, { id: 'p7', name: 'Kualitas', grade: '' }, { id: 'p8', name: 'Tepat waktu', grade: '' }] },
+            { id: 'attitude', name: 'ATTITUDE', weight: 15, indicators: [{ id: 'a1', name: 'Jujur', grade: '' }, { id: 'a2', name: 'Tanggung jawab', grade: '' }, { id: 'a3', name: 'Komunikasi', grade: '' }, { id: 'a4', name: 'Kerja sama', grade: '' }, { id: 'a5', name: 'Masukan', grade: '' }, { id: 'a6', name: 'Inisiatif', grade: '' }, { id: 'a7', name: 'Teladan', grade: '' }, { id: 'a8', name: 'Nama baik', grade: '' }] },
+            { id: 'safety', name: 'SAFETY', weight: 15, indicators: [{ id: 's1', name: 'Tidak kecelakaan', grade: '' }, { id: 's2', name: 'Tidak unsafe act', grade: '' }, { id: 's3', name: 'Tidak damage', grade: '' }, { id: 's4', name: 'APD', grade: '' }, { id: 's5', name: 'Prestart', grade: '' }, { id: 's6', name: 'Near miss', grade: '' }, { id: 's7', name: 'Lalu lintas', grade: '' }, { id: 's8', name: 'Patuh K3', grade: '' }] }
+        ];
+
+        class ErrorBoundary extends Component {
+            constructor(props) {
+                super(props);
+                this.state = { hasError: false, errorMessage: '' };
+            }
+            static getDerivedStateFromError(error) {
+                return { hasError: true, errorMessage: error.toString() };
+            }
+            componentDidCatch(error, errorInfo) {
+                console.error("React Error Caught:", error, errorInfo);
+            }
+            render() {
+                if (this.state.hasError) {
+                    return (
+                        <div style={{ padding: '30px', margin: '20px', backgroundColor: '#fef2f2', border: '3px solid #ef4444', borderRadius: '10px', color: '#7f1d1d', fontFamily: 'sans-serif' }}>
+                            <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '10px' }}>Sistem Mengalami Kendala (Crash)</h2>
+                            <p style={{ fontSize: '14px', marginBottom: '10px' }}>Terjadi kesalahan pada struktur kode React. Mohon muat ulang halaman ini.</p>
+                            <div style={{ padding: '15px', backgroundColor: '#fff', border: '1px solid #fca5a5', borderRadius: '5px', fontFamily: 'monospace', fontSize: '12px' }}>
+                                {this.state.errorMessage}
+                            </div>
+                            <button onClick={() => window.location.reload()} style={{marginTop: '20px', padding: '10px 20px', backgroundColor: '#ef4444', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold'}}>Muat Ulang Halaman</button>
+                        </div>
+                    );
+                }
+                return this.props.children; 
+            }
+        }
+
+        const SearchableDropdown = ({ options, value, onChange, placeholder, disabled, icon, allowCustom }) => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [searchTerm, setSearchTerm] = useState("");
+            const wrapperRef = useRef(null);
+
+            useEffect(() => {
+                function handleClickOutside(event) {
+                    if (wrapperRef.current && !wrapperRef.current.contains(event.target)) setIsOpen(false);
+                }
+                document.addEventListener("mousedown", handleClickOutside);
+                return () => document.removeEventListener("mousedown", handleClickOutside);
+            }, []);
+
+            const safeOptions = Array.isArray(options) ? options : [];
+            const filteredOptions = safeOptions.filter(opt => opt && opt.toLowerCase().includes(searchTerm.toLowerCase()));
+
+            if (allowCustom && searchTerm && !filteredOptions.includes(searchTerm)) {
+                filteredOptions.unshift(searchTerm); 
+            }
+
+            const handleSelect = (selectedOpt) => {
+                onChange(selectedOpt);
+                setIsOpen(false);
+                setSearchTerm("");
+            };
+
+            return (
+                <div className="relative w-full z-[100]" ref={wrapperRef}>
+                    <div onClick={() => !disabled && setIsOpen(!isOpen)} 
+                         className={`w-full px-4 py-3.5 bg-zinc-50 border-2 border-zinc-200 rounded text-sm font-bold flex justify-between items-center transition-all ${disabled ? 'opacity-70 bg-zinc-200 cursor-not-allowed' : 'cursor-pointer hover:border-amber-400 focus:ring-2 focus:ring-amber-200'}`}>
+                        <div className="flex items-center gap-3 truncate">
+                            {icon && <i className={`fa-solid ${icon} text-zinc-400 w-4 text-center`}></i>}
+                            <span className={`truncate ${value ? "text-zinc-900" : "text-zinc-400 font-medium"}`}>{value || placeholder}</span>
+                        </div>
+                        <i className={`fa-solid fa-chevron-${isOpen ? 'up' : 'down'} text-zinc-400 text-xs`}></i>
+                    </div>
+
+                    {isOpen && !disabled && (
+                        <div className="absolute z-[120] w-full mt-1 bg-white border-2 border-zinc-800 rounded shadow-[0_8px_30px_rgb(0,0,0,0.2)] animate-pop-in overflow-hidden">
+                            <div className="p-2 border-b-2 border-zinc-100 bg-zinc-100">
+                                <div className="relative">
+                                    <i className="fa-solid fa-magnifying-glass absolute left-3 top-3 text-zinc-500 text-sm"></i>
+                                    <input 
+                                        type="text" 
+                                        className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-zinc-300 rounded outline-none focus:border-amber-500 font-bold text-zinc-800" 
+                                        placeholder={allowCustom ? "Ketik nama baru / cari data..." : "Ketik untuk mencari..."} 
+                                        value={searchTerm} 
+                                        onChange={(e) => setSearchTerm(e.target.value)} 
+                                        autoFocus 
+                                    />
+                                </div>
+                            </div>
+                            <div className="max-h-60 overflow-y-auto smooth-scroll py-1 bg-white">
+                                {filteredOptions.length > 0 ? filteredOptions.map((opt, i) => (
+                                    <div key={i} className="px-4 py-3 text-sm text-zinc-700 hover:bg-amber-100 hover:text-amber-900 font-bold cursor-pointer transition-colors border-b border-zinc-100 last:border-0 truncate flex items-center justify-between" onClick={() => handleSelect(opt)}>
+                                        <span>{opt}</span>
+                                        {allowCustom && searchTerm === opt && !safeOptions.includes(searchTerm) && (
+                                            <span className="text-[9px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded font-black uppercase tracking-widest border border-amber-300 ml-2 shrink-0">Input Baru</span>
+                                        )}
+                                    </div>
+                                )) : (
+                                    <div className="px-4 py-6 text-sm text-zinc-500 font-semibold text-center bg-zinc-50 flex flex-col items-center justify-center">
+                                        <i className="fa-solid fa-folder-open text-3xl mb-2 text-zinc-300"></i>
+                                        Tidak ada data yang cocok. <br/>
+                                        <span className="text-[10px] text-amber-600 mt-1 uppercase tracking-wider font-bold">Pastikan data sudah disinkronkan</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const PerformanceChart = ({ categories }) => {
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+            useEffect(() => {
+                if (chartInstance.current) chartInstance.current.destroy();
+                const ctx = chartRef.current.getContext('2d');
+                const labels = categories.map(c => c.name);
+                const dataPoints = categories.map(c => {
+                    const totalRaw = c.indicators.reduce((sum, ind) => sum + (ind.grade ? GRADES[ind.grade].value : 0), 0);
+                    return c.indicators.length > 0 ? totalRaw / c.indicators.length : 0;
+                });
+                chartInstance.current = new Chart(ctx, {
+                    type: 'radar',
+                    data: { labels: labels, datasets: [{ label: 'Skor', data: dataPoints, backgroundColor: 'rgba(245, 158, 11, 0.25)', borderColor: 'rgba(245, 158, 11, 1)', pointBackgroundColor: '#09090b', pointBorderColor: '#f59e0b', borderWidth: 2, pointRadius: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { r: { angleLines: { color: 'rgba(0, 0, 0, 0.1)' }, grid: { color: 'rgba(0, 0, 0, 0.05)' }, pointLabels: { font: { family: "'Plus Jakarta Sans', sans-serif", size: 10, weight: 'bold' }, color: '#52525b' }, ticks: { min: 0, max: 100, stepSize: 20, display: false } } }, plugins: { legend: { display: false } } }
+                });
+                return () => { if (chartInstance.current) chartInstance.current.destroy(); };
+            }, [categories]);
+            return <div className="relative h-56 md:h-72 w-full p-2 flex justify-center items-center"><canvas ref={chartRef}></canvas></div>;
+        };
+
+        const Toast = ({ notification }) => {
+            if (!notification.show) return null;
+            return (
+                <div className={`fixed top-4 right-4 z-[150] flex items-center gap-3 px-4 py-3 rounded shadow-2xl animate-slide-in border-2 max-w-sm ${notification.type === 'error' ? 'bg-white border-red-500 text-zinc-900' : 'bg-zinc-900 border-amber-500 text-white'}`}>
+                    <div className={`w-8 h-8 rounded flex items-center justify-center shrink-0 ${notification.type === 'error' ? 'bg-red-100 text-red-600' : 'bg-amber-500 text-zinc-900'}`}>
+                        <i className={notification.type === 'error' ? "fa-solid fa-triangle-exclamation" : "fa-solid fa-check"}></i>
+                    </div>
+                    <p className="text-sm font-bold leading-tight tracking-wide">{notification.message}</p>
+                </div>
+            );
+        };
+
+        const LoginScreen = ({ onLoginSuccess, showNotification }) => {
+            const [loginData, setLoginData] = useState({ username: '', password: '' });
+            const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+            const handleLogin = async (e) => {
+                e.preventDefault();
+                if (!loginData.username || !loginData.password) return showNotification("Mohon lengkapi Username dan Password!", "error");
+                
+                setIsLoggingIn(true);
+                try {
+                    const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', data: loginData }) });
+                    const result = await res.json();
+                    if (result.status === 'success') {
+                        localStorage.setItem('epces_user', JSON.stringify(result.user));
+                        onLoginSuccess(result.user);
+                    } else {
+                        showNotification(result.message, "error");
+                    }
+                } catch (err) { showNotification("Gagal menghubungi server pusat. Cek koneksi Anda.", "error"); }
+                setIsLoggingIn(false);
+            };
+
+            return (
+                <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+                    <div className="absolute top-0 w-full h-2 caution-tape"></div>
+                    <div className="bg-white rounded-lg shadow-2xl w-full max-w-sm overflow-hidden relative z-10 animate-fade-in border-2 border-zinc-800">
+                        <div className="bg-zinc-900 p-8 text-center border-b-4 border-amber-500 relative">
+                            <div className="w-16 h-16 bg-zinc-950 text-amber-500 rounded flex items-center justify-center text-3xl mx-auto mb-4 shadow-inner border border-zinc-800">
+                                <i className="fa-solid fa-truck-monster"></i>
+                            </div>
+                            <h1 className="text-2xl font-black text-white tracking-widest">EPCES</h1>
+                            <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest mt-1">PT Tekno Putra Perkasa</p>
+                        </div>
+                        
+                        <form onSubmit={handleLogin} className="p-6 space-y-5 bg-zinc-100">
+                            <div>
+                                <label className="text-[11px] font-black text-zinc-600 uppercase tracking-widest mb-1.5 block">ID Pengguna</label>
+                                <div className="relative">
+                                    <i className="fa-solid fa-user-shield absolute left-3.5 top-3.5 text-zinc-400"></i>
+                                    <input type="text" value={loginData.username} onChange={e => setLoginData({...loginData, username: e.target.value})} className="w-full pl-10 pr-4 py-3 bg-white border-2 border-zinc-300 rounded text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none text-zinc-900 transition-all" placeholder="ID.Karyawan..." autoFocus />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="text-[11px] font-black text-zinc-600 uppercase tracking-widest mb-1.5 block">Kata Sandi</label>
+                                <div className="relative">
+                                    <i className="fa-solid fa-key absolute left-3.5 top-3.5 text-zinc-400"></i>
+                                    <input type="password" value={loginData.password} onChange={e => setLoginData({...loginData, password: e.target.value})} className="w-full pl-10 pr-4 py-3 bg-white border-2 border-zinc-300 rounded text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none text-zinc-900 transition-all" placeholder="••••••••" />
+                                </div>
+                            </div>
+                            <button type="submit" disabled={isLoggingIn} className="w-full bg-amber-500 text-zinc-900 py-3.5 rounded font-black text-sm hover:bg-amber-400 transition-all disabled:opacity-70 mt-6 shadow-[0_4px_0_#d97706] active:shadow-none active:translate-y-1 uppercase tracking-widest flex justify-center items-center gap-2">
+                                {isLoggingIn ? <i className="fa-solid fa-gear fa-spin text-lg"></i> : <i className="fa-solid fa-power-off text-lg"></i>}
+                                {isLoggingIn ? 'Autentikasi...' : 'Akses Sistem'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const DashboardScreen = ({ currentUser, onLogout, showNotification }) => {
+            const [activeTab, setActiveTab] = useState('form');
+            const [confirmModal, setConfirmModal] = useState({ show: false, message: '', onConfirm: null });
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [isSyncing, setIsSyncing] = useState(false);
+
+            const [employeeData, setEmployeeData] = useState(initialEmployeeData);
+            const [categories, setCategories] = useState(JSON.parse(JSON.stringify(initialCategories)));
+            const [editingId, setEditingId] = useState(null);
+            const [isEditingHeader, setIsEditingHeader] = useState(true);
+            const [isSavingRecord, setIsSavingRecord] = useState(false);
+
+            const [savedRecords, setSavedRecords] = useState([]);
+            const [masterEmployees, setMasterEmployees] = useState([]);
+            const [empFormData, setEmpFormData] = useState({ name: '', nik: '', position: '', department: '', site: '', supervisor: '' });
+            const [editingEmpId, setEditingEmpId] = useState(null);
+            const [isImporting, setIsImporting] = useState(false);
+            const [isDragging, setIsDragging] = useState(false); 
+            const fileInputRef = useRef(null);
+
+            const [usersList, setUsersList] = useState([]);
+            const [userFormData, setUserFormData] = useState({ username: '', password: '', fullName: '', role: 'User' });
+            const [editingUserId, setEditingUserId] = useState(null);
+            const [auditLogs, setAuditLogs] = useState([]);
+
+            const calculateCategoryScores = (category) => {
+                const totalRaw = category.indicators.reduce((sum, ind) => sum + (ind.grade ? GRADES[ind.grade].value : 0), 0);
+                const avg = category.indicators.length > 0 ? totalRaw / category.indicators.length : 0;
+                return { totalRaw, averageScore: avg, weightedScore: (avg * category.weight) / 100 };
+            };
+
+            const totalFinalScore = useMemo(() => categories.reduce((sum, cat) => sum + calculateCategoryScores(cat).weightedScore, 0), [categories]);
+            
+            const supervisorOptions = useMemo(() => {
+                const spvSet = new Set(masterEmployees.map(e => e.supervisor).filter(Boolean));
+                return Array.from(spvSet).sort();
+            }, [masterEmployees]);
+
+            const employeeNamesOptions = useMemo(() => {
+                return masterEmployees.map(e => e.name).filter(Boolean).sort();
+            }, [masterEmployees]);
+
+            const fetchBackendData = async () => {
+                setIsSyncing(true);
+                try {
+                    const noCache = `&t=${new Date().getTime()}`; 
+                    
+                    const pEval = fetch(`${GOOGLE_SCRIPT_URL}?action=getEvaluasi${noCache}`).then(res => res.json());
+                    const pEmp = fetch(`${GOOGLE_SCRIPT_URL}?action=getKaryawan${noCache}`).then(res => res.json());
+                    
+                    const [evalData, empData] = await Promise.all([pEval, pEmp]);
+
+                    if (evalData.status === 'success' && evalData.data) setSavedRecords(evalData.data.reverse());
+                    if (empData.status === 'success' && empData.data) setMasterEmployees(empData.data.reverse());
+
+                    if (currentUser.role === 'Super Admin' || currentUser.role === 'Admin') {
+                        const pUser = fetch(`${GOOGLE_SCRIPT_URL}?action=getUsers${noCache}`).then(res => res.json());
+                        const pAudit = fetch(`${GOOGLE_SCRIPT_URL}?action=getAuditLog${noCache}`).then(res => res.json());
+                        
+                        const [userData, auditData] = await Promise.all([pUser, pAudit]);
+                        if (userData.status === 'success' && userData.data) setUsersList(userData.data);
+                        if (auditData.status === 'success' && auditData.data) setAuditLogs(auditData.data.reverse());
+                    }
+                    
+                    if(isMenuOpen || activeTab === 'form') showNotification("Data berhasil diperbarui dari Server.", "success");
+                } catch (error) { 
+                    console.error("Koneksi bermasalah.", error); 
+                    showNotification("Gagal menarik data. Periksa jaringan Anda.", "error");
+                } finally { setIsSyncing(false); }
+            };
+
+            useEffect(() => {
+                fetchBackendData();
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+            }, []);
+
+            const handleGradeChange = (categoryId, indicatorId, newGrade) => {
+                setCategories(prev => prev.map(cat => cat.id === categoryId ? { ...cat, indicators: cat.indicators.map(ind => ind.id === indicatorId ? { ...ind, grade: newGrade } : ind) } : cat));
+            };
+
+            const handleHeaderChange = (e) => {
+                const { name, value } = e.target;
+                setEmployeeData(prev => ({ ...prev, [name]: value }));
+            };
+
+            const handleEmployeeSelect = (selectedName) => {
+                const selectedEmp = masterEmployees.find(emp => emp.name === selectedName);
+                if (selectedEmp) {
+                    setEmployeeData(prev => ({ ...prev, name: selectedEmp.name, nik: selectedEmp.nik, position: selectedEmp.position, department: selectedEmp.department, site: selectedEmp.site, supervisor: selectedEmp.supervisor }));
+                } else {
+                    setEmployeeData(prev => ({ ...prev, name: selectedName }));
+                }
+            };
+
+            const resetForm = () => { setEmployeeData(initialEmployeeData); setCategories(JSON.parse(JSON.stringify(initialCategories))); setEditingId(null); setIsEditingHeader(true); };
+
+            const handleSaveRecord = async () => {
+                if (!employeeData.name || !employeeData.nik) return showNotification("Identitas Karyawan (Nama & NIK) belum lengkap!", "error");
+                setIsSavingRecord(true);
+                const newRecord = { id: editingId || Date.now().toString(), dateSaved: new Date().toLocaleString('id-ID'), employeeData: { ...employeeData }, finalScore: totalFinalScore, categories: JSON.parse(JSON.stringify(categories)) };
+
+                if(editingId) setSavedRecords(prev => prev.map(rec => rec.id === editingId ? newRecord : rec));
+                else setSavedRecords(prev => [newRecord, ...prev]);
+
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveEvaluasi', data: newRecord, user: currentUser.username }) });
+                    showNotification(editingId ? "Evaluasi berhasil diupdate." : "Dokumen Evaluasi telah tersimpan ke database.");
+                    fetchBackendData();
+                } catch (error) { showNotification("Gagal menyinkronkan data dengan server.", "error"); }
+                setIsSavingRecord(false); resetForm(); setActiveTab('database');
+            };
+
+            const confirmDeleteRecord = (id) => {
+                setConfirmModal({
+                    show: true, message: "PERINGATAN: Anda akan menghapus data evaluasi ini. Lanjutkan?",
+                    onConfirm: async () => {
+                        setConfirmModal({ show: false, message: '', onConfirm: null });
+                        setSavedRecords(prev => prev.filter(r => r.id !== id));
+                        if(editingId === id) resetForm();
+                        try { 
+                            await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteEvaluasi', data: { id: id }, user: currentUser.username }) }); 
+                            fetchBackendData();
+                        } catch (e) {}
+                        showNotification("Data berhasil dihapus.", "success");
+                    }
+                });
+            };
+
+            const handleEmpFormChange = (e) => setEmpFormData({...empFormData, [e.target.name]: e.target.value});
+            const handleEditEmployee = (emp) => { setEmpFormData(emp); setEditingEmpId(emp.id); };
+            
+            const handleSaveEmployee = async () => {
+                if (!empFormData.name || !empFormData.nik) return showNotification("Nama Lengkap & NIK Wajib Diisi!", "error");
+                const newEmp = { ...empFormData, id: editingEmpId || Date.now().toString() };
+                
+                if (editingEmpId) setMasterEmployees(prev => prev.map(e => e.id === editingEmpId ? newEmp : e));
+                else setMasterEmployees(prev => [newEmp, ...prev]);
+                
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveKaryawan', data: newEmp, user: currentUser.username }) });
+                    showNotification("Data Karyawan Tersimpan.");
+                    fetchBackendData();
+                } catch (e) {}
+                setEmpFormData({ name: '', nik: '', position: '', department: '', site: '', supervisor: '' }); setEditingEmpId(null);
+            };
+
+            const confirmDeleteEmployee = (id) => {
+                setConfirmModal({
+                    show: true, message: "Hapus Karyawan dari Master Data? (Tidak bisa dikembalikan)",
+                    onConfirm: async () => {
+                        setConfirmModal({ show: false, message: '', onConfirm: null });
+                        setMasterEmployees(prev => prev.filter(emp => emp.id !== id));
+                        try { 
+                            await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteKaryawan', data: { id: id }, user: currentUser.username }) }); 
+                            fetchBackendData();
+                        } catch(e) {}
+                        showNotification("Karyawan dihapus.", "success");
+                    }
+                });
+            };
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files ? e.target.files[0] : null;
+                if (!file) return;
+
+                setIsImporting(true);
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    try {
+                        const data = new Uint8Array(event.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                        
+                        if (jsonData.length <= 1) { showNotification("File Excel kosong atau format salah!", "error"); setIsImporting(false); return; }
+
+                        const newEmployees = [];
+                        for (let i = 1; i < jsonData.length; i++) {
+                            const cols = jsonData[i];
+                            if (cols && cols.length >= 2 && cols[0] && cols[1]) {
+                                newEmployees.push({ 
+                                    id: Date.now().toString() + '-' + i, 
+                                    name: String(cols[0]||'').trim(), 
+                                    nik: String(cols[1]||'').trim(), 
+                                    position: String(cols[2]||'').trim(), 
+                                    department: String(cols[3]||'').trim(), 
+                                    site: String(cols[4]||'').trim(), 
+                                    supervisor: String(cols[5]||'').trim() 
+                                });
+                            }
+                        }
+                        
+                        if (newEmployees.length === 0) { showNotification("Gagal: Kolom Nama & NIK kosong di Excel!", "error"); setIsImporting(false); if(fileInputRef.current) fileInputRef.current.value = ''; return; }
+
+                        setMasterEmployees(prev => {
+                            let updated = [...prev];
+                            newEmployees.forEach(newEmp => {
+                                const existingIdx = updated.findIndex(e => e.nik === newEmp.nik);
+                                if (existingIdx >= 0) updated[existingIdx] = newEmp; 
+                                else updated.push(newEmp);
+                            });
+                            return updated.reverse();
+                        });
+
+                        showNotification("Memproses File... Data tersedia di Form Evaluasi.", "success");
+
+                        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveKaryawanBatch', data: newEmployees, user: currentUser.username }) });
+                        const responseData = await res.json();
+                        
+                        if (responseData.status === 'success') {
+                            showNotification("Sukses tersinkronisasi 100% ke Database Utama!", "success");
+                            fetchBackendData(); 
+                        } else {
+                            showNotification("Peringatan: Gagal menyimpan permanen ke Server.", "error");
+                        }
+                    } catch (err) { showNotification("Gagal membaca struktur file Excel.", "error"); }
+                    
+                    setIsImporting(false); 
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                };
+                reader.readAsArrayBuffer(file);
+            };
+
+            const downloadTemplate = () => {
+                const wsData = [
+                    ["Nama Lengkap", "NIK / Badge", "Jabatan", "Departemen", "Site / Lokasi", "Nama Atasan"],
+                    ["Agus Hermawan", "TKP-2026-001", "Operator EX", "Operation", "Pit Panel 1", "Budi Santoso"]
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Template_Karyawan");
+                XLSX.writeFile(wb, "Template_Import_Karyawan_PT_TPP.xlsx");
+            };
+
+            const handleUserFormChange = (e) => setUserFormData({...userFormData, [e.target.name]: e.target.value});
+            const handleEditUser = (u) => { setUserFormData({...u, password: ''}); setEditingUserId(u.id); };
+            const handleSaveUser = async () => {
+                if (!userFormData.username || !userFormData.fullName) return showNotification("Username & Nama Lengkap wajib!", "error");
+                if (!editingUserId && !userFormData.password) return showNotification("Password wajib untuk User baru!", "error");
+                
+                const newUser = { ...userFormData, id: editingUserId || 'U-' + Date.now().toString().slice(-6) };
+                if (editingUserId) setUsersList(prev => prev.map(u => u.id === editingUserId ? newUser : u));
+                else setUsersList(prev => [newUser, ...prev]);
+                
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveUser', data: newUser, user: currentUser.username }) });
+                    showNotification("Data Autentikasi User diperbarui!");
+                    fetchBackendData();
+                } catch (e) {}
+                setUserFormData({ username: '', password: '', fullName: '', role: 'User' }); setEditingUserId(null);
+            };
+
+            const confirmDeleteUser = (id) => {
+                setConfirmModal({
+                    show: true, message: "Cabut hak akses user ini secara permanen?",
+                    onConfirm: async () => {
+                        setConfirmModal({ show: false, message: '', onConfirm: null });
+                        setUsersList(prev => prev.filter(u => u.id !== id));
+                        try { 
+                            await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteUser', data: { id: id }, user: currentUser.username }) }); 
+                            fetchBackendData();
+                        } catch(e) {}
+                        showNotification("Akses user dicabut.", "success");
+                    }
+                });
+            };
+
+            const exportToExcel = () => {
+                if (savedRecords.length === 0) return;
+                const wsData = [["Tanggal Evaluasi", "Nama", "NIK", "Jabatan", "Departemen", "Site", "Atasan", "Periode", "Skor Discipline", "Skor Compliance", "Skor Productivity", "Skor Attitude", "Skor Safety", "GRAND TOTAL"]];
+                savedRecords.forEach(r => {
+                    const getScore = (catId) => { const c = r.categories.find(x => x.id === catId); return c ? Number(((c.indicators.reduce((sum, ind) => sum + (ind.grade ? GRADES[ind.grade].value : 0), 0) / c.indicators.length) * c.weight / 100).toFixed(2)) : 0; };
+                    wsData.push([r.dateSaved, r.employeeData.name, r.employeeData.nik, r.employeeData.position, r.employeeData.department, r.employeeData.site, r.employeeData.supervisor, r.employeeData.period, getScore('discipline'), getScore('compliance'), getScore('productivity'), getScore('attitude'), getScore('safety'), Number(r.finalScore.toFixed(2))]);
+                });
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Rekap Evaluasi");
+                XLSX.writeFile(wb, `Report_Evaluasi_PT_TPP_${new Date().toISOString().slice(0,10)}.xlsx`);
+            };
+
+            const navigateTo = (tab) => { 
+                setActiveTab(tab); 
+                setIsMenuOpen(false); 
+                window.scrollTo(0,0);
+                if (tab === 'form') {
+                    fetchBackendData(); 
+                }
+            };
+
+            return (
+                <div className="min-h-screen pb-20 md:pb-0 text-zinc-800 flex flex-col md:flex-row font-sans">
+                    
+                    {confirmModal.show && (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/80 backdrop-blur-sm animate-fade-in">
+                            <div className="bg-white rounded-lg shadow-2xl w-full max-w-sm overflow-hidden border-2 border-red-500">
+                                <div className="p-5 bg-red-50 flex items-center gap-4 border-b border-red-100">
+                                    <i className="fa-solid fa-triangle-exclamation text-3xl text-red-500"></i>
+                                    <div>
+                                        <h3 className="text-lg font-black text-red-700 uppercase tracking-tight">Otorisasi Diperlukan</h3>
+                                        <p className="text-red-600 text-xs font-bold mt-0.5">{confirmModal.message}</p>
+                                    </div>
+                                </div>
+                                <div className="flex bg-zinc-100 p-3 gap-3">
+                                    <button onClick={() => setConfirmModal({show:false, message:'', onConfirm:null})} className="flex-1 py-2.5 text-sm font-bold text-zinc-600 bg-white border-2 border-zinc-300 rounded hover:bg-zinc-200 transition-colors uppercase tracking-widest shadow-sm">Batal</button>
+                                    <button onClick={confirmModal.onConfirm} className="flex-1 py-2.5 text-sm font-black text-white bg-red-600 rounded hover:bg-red-700 shadow-md transition-colors uppercase tracking-widest">Eksekusi</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Navbar Mobile Tambang */}
+                    <nav className="md:hidden sticky top-0 z-40 bg-zinc-950 text-white border-b-2 border-amber-500 shadow-lg px-4 h-16 flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <button onClick={() => setIsMenuOpen(true)} className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-amber-500 rounded hover:bg-zinc-700 transition-colors border border-zinc-700">
+                                <i className="fa-solid fa-bars text-lg"></i>
+                            </button>
+                            <div className="font-black text-lg flex items-center gap-2">
+                                <i className="fa-solid fa-truck-monster text-amber-500"></i> EPCES
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <div className="text-xs font-bold text-zinc-300 text-right leading-tight border-zinc-700">
+                                {currentUser.fullName.split(' ')[0]} <br/><span className="text-amber-500 uppercase text-[9px] tracking-widest">{currentUser.role}</span>
+                            </div>
+                        </div>
+                    </nav>
+
+                    {/* Sidebar Desktop Tambang */}
+                    <aside className="hidden md:flex flex-col w-64 bg-zinc-950 text-zinc-300 h-screen sticky top-0 shrink-0 z-30 border-r-4 border-amber-500 shadow-[4px_0_24px_rgba(0,0,0,0.5)]">
+                        <div className="p-6 bg-[#09090b] border-b border-zinc-800 relative overflow-hidden">
+                            <div className="absolute top-0 left-0 w-full h-1.5 caution-tape"></div>
+                            <div className="flex items-center gap-3 mb-5 mt-2">
+                                <div className="w-12 h-12 bg-amber-500 text-zinc-950 rounded flex items-center justify-center text-2xl shadow-[inset_0_-2px_4px_rgba(0,0,0,0.4)] font-black">
+                                    <i className="fa-solid fa-truck-monster"></i>
+                                </div>
+                                <div>
+                                    <h1 className="font-black text-white text-2xl tracking-tighter leading-none">EPCES</h1>
+                                    <span className="text-[9px] text-amber-500 font-bold uppercase tracking-widest">PT Tekno Putra Perkasa</span>
+                                </div>
+                            </div>
+                            <div className="bg-zinc-900 border border-zinc-700/50 rounded-lg p-3 flex items-center gap-3 shadow-inner">
+                                <div className="w-9 h-9 bg-zinc-800 text-amber-500 rounded flex items-center justify-center text-sm font-black shrink-0 border border-zinc-700">
+                                    <i className="fa-solid fa-user-astronaut"></i>
+                                </div>
+                                <div className="overflow-hidden">
+                                    <div className="text-xs font-bold text-white truncate">{currentUser.fullName}</div>
+                                    <div className="text-[10px] font-bold text-zinc-500 truncate uppercase tracking-widest mt-0.5">{currentUser.role}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto py-5 px-3 space-y-6 smooth-scroll">
+                            <div>
+                                <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3 px-3">Modul Utama</p>
+                                <div className="space-y-1.5">
+                                    {[ 
+                                        { id: 'form', icon: 'fa-clipboard-check', label: 'Inspeksi & Evaluasi' }, 
+                                        { id: 'database', icon: 'fa-server', label: 'Database Laporan' }
+                                    ].map(tab => (
+                                        <button key={tab.id} onClick={() => navigateTo(tab.id)} 
+                                            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all ${activeTab === tab.id ? 'bg-amber-500 text-zinc-950 shadow-[0_4px_0_#d97706]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
+                                            <i className={`fa-solid ${tab.icon} w-5 text-center text-lg ${activeTab === tab.id ? 'text-zinc-900' : 'text-zinc-500'}`}></i> {tab.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {(currentUser.role === 'Super Admin' || currentUser.role === 'Admin') && (
+                                <div>
+                                    <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3 px-3">Panel Administrator</p>
+                                    <div className="space-y-1.5">
+                                        <button onClick={() => navigateTo('employees')} 
+                                            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all border border-transparent ${activeTab === 'employees' ? 'bg-zinc-800 text-amber-500 border-zinc-700 shadow-inner' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
+                                            <i className={`fa-solid fa-users-gear w-5 text-center text-lg ${activeTab === 'employees' ? 'text-amber-500' : 'text-zinc-500'}`}></i> Master Karyawan
+                                        </button>
+                                        
+                                        {currentUser.role === 'Super Admin' && (
+                                            <React.Fragment>
+                                                <button onClick={() => navigateTo('users')} 
+                                                    className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all border border-transparent ${activeTab === 'users' ? 'bg-zinc-800 text-amber-500 border-zinc-700 shadow-inner' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
+                                                    <i className={`fa-solid fa-shield-halved w-5 text-center text-lg ${activeTab === 'users' ? 'text-amber-500' : 'text-zinc-500'}`}></i> Otoritas Akses
+                                                </button>
+                                                <button onClick={() => navigateTo('audit')} 
+                                                    className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all border border-transparent ${activeTab === 'audit' ? 'bg-zinc-800 text-amber-500 border-zinc-700 shadow-inner' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
+                                                    <i className={`fa-solid fa-terminal w-5 text-center text-lg ${activeTab === 'audit' ? 'text-amber-500' : 'text-zinc-500'}`}></i> Log Sistem
+                                                </button>
+                                            </React.Fragment>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-5 bg-[#09090b] border-t border-zinc-800">
+                            <button onClick={onLogout} className="w-full flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-red-500 border-2 border-red-900/50 bg-red-500/10 hover:bg-red-600 hover:text-white rounded transition-colors uppercase tracking-widest shadow-inner">
+                                <i className="fa-solid fa-power-off"></i> Disconnect
+                            </button>
+                        </div>
+                    </aside>
+
+                    {/* Sidebar Mobile Overlay */}
+                    {isMenuOpen && <div className="fixed inset-0 bg-zinc-900/90 backdrop-blur-sm z-[55] md:hidden animate-fade-in" onClick={() => setIsMenuOpen(false)}></div>}
+                    <div className={`fixed inset-y-0 left-0 z-[60] w-4/5 max-w-sm bg-zinc-950 text-white transform transition-transform duration-300 ease-in-out md:hidden flex flex-col shadow-2xl border-r-4 border-amber-500 ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                        <div className="h-1.5 w-full caution-tape shrink-0"></div>
+                        <div className="p-6 border-b border-zinc-800 flex justify-between items-center bg-[#09090b]">
+                            <div className="font-black text-2xl flex items-center gap-2 tracking-tighter">
+                                <i className="fa-solid fa-truck-monster text-amber-500"></i> EPCES
+                            </div>
+                            <button onClick={() => setIsMenuOpen(false)} className="w-10 h-10 flex items-center justify-center text-zinc-400 hover:text-white bg-zinc-800 rounded border border-zinc-700 shadow-inner"><i className="fa-solid fa-xmark text-lg"></i></button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto py-6 px-4 space-y-8 smooth-scroll">
+                            <div>
+                                <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3 px-2">Modul Utama</p>
+                                <div className="space-y-2">
+                                    {[ 
+                                        { id: 'form', icon: 'fa-clipboard-check', label: 'Inspeksi & Evaluasi' }, 
+                                        { id: 'database', icon: 'fa-server', label: 'Database Laporan' }
+                                    ].map(tab => (
+                                        <button key={tab.id} onClick={() => navigateTo(tab.id)} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all ${activeTab === tab.id ? 'bg-amber-500 text-zinc-950 shadow-[0_4px_0_#d97706]' : 'text-zinc-400 hover:bg-zinc-800'}`}>
+                                            <i className={`fa-solid ${tab.icon} w-5 text-center text-lg`}></i> {tab.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            {(currentUser.role === 'Super Admin' || currentUser.role === 'Admin') && (
+                                <div>
+                                    <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3 px-2">Panel Administrator</p>
+                                    <div className="space-y-2">
+                                        <button onClick={() => navigateTo('employees')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all ${activeTab === 'employees' ? 'bg-zinc-800 text-amber-500 border border-zinc-700' : 'text-zinc-400 hover:bg-zinc-800'}`}>
+                                            <i className={`fa-solid fa-users-gear w-5 text-center text-lg`}></i> Master Karyawan
+                                        </button>
+                                        {currentUser.role === 'Super Admin' && (
+                                            <React.Fragment>
+                                                <button onClick={() => navigateTo('users')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all ${activeTab === 'users' ? 'bg-zinc-800 text-amber-500 border border-zinc-700' : 'text-zinc-400 hover:bg-zinc-800'}`}>
+                                                    <i className={`fa-solid fa-shield-halved w-5 text-center text-lg`}></i> Otoritas Akses
+                                                </button>
+                                                <button onClick={() => navigateTo('audit')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded text-sm font-black tracking-wide transition-all ${activeTab === 'audit' ? 'bg-zinc-800 text-amber-500 border border-zinc-700' : 'text-zinc-400 hover:bg-zinc-800'}`}>
+                                                    <i className={`fa-solid fa-terminal w-5 text-center text-lg`}></i> Log Sistem
+                                                </button>
+                                            </React.Fragment>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* MAIN CONTENT AREA */}
+                    <main className="flex-1 w-full p-4 md:p-8 overflow-x-hidden min-h-screen">
+
+                        {/* PANEL SINKRONISASI - Tampil di setiap tab agar User bisa Manual Sync */}
+                        <div className="bg-zinc-900 rounded shadow-sm border border-zinc-800 overflow-hidden mb-6 flex justify-between items-center p-4">
+                            <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 bg-amber-500 text-zinc-900 rounded flex items-center justify-center text-lg font-black shadow-inner">
+                                    <i className="fa-solid fa-satellite-dish"></i>
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-white text-sm tracking-wide leading-tight">STATUS KONEKSI SERVER</h3>
+                                    <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest mt-0.5">Database Personil: <span className="text-amber-500">{masterEmployees.length} Orang</span></p>
+                                </div>
+                            </div>
+                            <button onClick={fetchBackendData} disabled={isSyncing} className="bg-zinc-800 hover:bg-zinc-700 text-amber-400 px-4 py-2.5 rounded text-[10px] md:text-xs font-black uppercase tracking-widest transition-colors flex items-center gap-2 border border-zinc-700 shadow-sm disabled:opacity-50">
+                                <i className={`fa-solid fa-rotate-right ${isSyncing ? 'fa-spin' : ''}`}></i>
+                                <span className="hidden sm:inline">{isSyncing ? 'Menyinkronkan...' : 'Sinkron Data Baru'}</span>
+                            </button>
+                        </div>
+
+                        {/* ======================================================================
+                            TAB: MASTER KARYAWAN
+                        ====================================================================== */}
+                        {activeTab === 'employees' && (currentUser.role === 'Super Admin' || currentUser.role === 'Admin') && (
+                            <div className="animate-fade-in space-y-6 max-w-7xl mx-auto">
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 p-5 border-l-8 border-l-zinc-800">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-12 h-12 bg-zinc-100 text-zinc-800 rounded flex items-center justify-center text-2xl shadow-inner border border-zinc-300">
+                                            <i className="fa-solid fa-users-viewfinder"></i>
+                                        </div>
+                                        <div>
+                                            <h2 className="text-xl font-black text-zinc-800 tracking-tight leading-none mb-1">Master Data Karyawan</h2>
+                                            <div className="text-xs text-zinc-500 font-bold tracking-wide uppercase">Area Pengaturan Admin</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+                                    <div className="bg-white border-2 border-zinc-200 rounded shadow-sm flex flex-col relative overflow-hidden">
+                                        <div className="h-1 w-full caution-tape-subtle"></div>
+                                        <div className="p-6 flex-1 flex flex-col">
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <i className="fa-solid fa-file-import text-amber-500 text-xl"></i>
+                                                <h3 className="text-base font-black text-zinc-800 uppercase tracking-wider">Import Massal via Excel</h3>
+                                            </div>
+                                            <p className="text-[11px] text-zinc-500 mb-6 font-semibold leading-relaxed">Setelah Anda mengupload data, beritahu "User" untuk menekan tombol <b className="text-amber-600">Sinkron Data Baru</b> di layar mereka agar namanya muncul.</p>
+                                            
+                                            <div 
+                                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }} 
+                                                onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }} 
+                                                onDrop={(e) => { e.preventDefault(); setIsDragging(false); if (e.dataTransfer.files && e.dataTransfer.files.length > 0) { handleFileUpload({ target: { files: e.dataTransfer.files } }); e.dataTransfer.clearData(); } }} 
+                                                className={`mt-auto w-full p-8 border-2 border-dashed rounded text-center transition-all flex flex-col items-center justify-center min-h-[200px] ${isDragging ? 'border-amber-500 bg-amber-50 shadow-inner' : 'border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100'}`}>
+                                                
+                                                <button onClick={() => fileInputRef.current && fileInputRef.current.click()} disabled={isImporting} className="mb-4 w-16 h-16 rounded-full bg-zinc-900 text-amber-500 flex items-center justify-center shadow-lg hover:bg-zinc-800 transition-colors disabled:opacity-50">
+                                                    {isImporting ? <i className="fa-solid fa-gear fa-spin text-3xl"></i> : <i className="fa-solid fa-cloud-arrow-up text-3xl"></i>}
+                                                </button>
+                                                
+                                                <h4 className="text-sm font-black text-zinc-800 mb-1">{isImporting ? 'Menyinkronkan Data...' : 'Klik atau Drag file Excel ke sini'}</h4>
+                                                <p className="text-[11px] text-zinc-400 font-bold tracking-widest uppercase">Format .xlsx, .xls</p>
+                                                
+                                                <input type="file" accept=".xlsx, .xls, .csv" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
+                                            </div>
+                                            <div className="mt-5 text-center bg-blue-50 py-3 rounded border border-blue-100">
+                                                <button onClick={downloadTemplate} className="text-xs font-black text-blue-700 hover:text-blue-900 uppercase tracking-widest flex items-center justify-center gap-2 w-full transition-colors"><i className="fa-solid fa-download"></i> Unduh Format Excel Kosong</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white border-2 border-zinc-200 rounded shadow-sm flex flex-col">
+                                        <div className="p-6 flex-1 flex flex-col">
+                                            <div className="flex justify-between items-center mb-6 border-b-2 border-zinc-100 pb-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-8 h-8 bg-zinc-100 text-zinc-500 rounded flex justify-center items-center"><i className="fa-solid fa-user-pen"></i></div>
+                                                    <h3 className="text-base font-black text-zinc-800 uppercase tracking-wider">{editingEmpId ? 'Edit Data Karyawan' : 'Input Manual Karyawan'}</h3>
+                                                </div>
+                                                {editingEmpId && <span className="text-[10px] bg-amber-500 text-zinc-900 px-3 py-1.5 rounded font-black uppercase tracking-widest shadow-sm">Mode Edit</span>}
+                                            </div>
+                                            
+                                            <div className="grid grid-cols-2 gap-x-5 gap-y-5">
+                                                <div className="col-span-2 sm:col-span-1">
+                                                    <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">Nama Lengkap <span className="text-red-500">*</span></label>
+                                                    <input type="text" name="name" value={empFormData.name || ''} onChange={handleEmpFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all text-zinc-900" placeholder="Nama karyawan..." />
+                                                </div>
+                                                <div className="col-span-2 sm:col-span-1">
+                                                    <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">NIK / Badge <span className="text-red-500">*</span></label>
+                                                    <input type="text" name="nik" value={empFormData.nik || ''} onChange={handleEmpFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all text-zinc-900" placeholder="Nomor Induk..." />
+                                                </div>
+                                                <div className="col-span-2 sm:col-span-1">
+                                                    <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">Jabatan</label>
+                                                    <input type="text" name="position" value={empFormData.position || ''} onChange={handleEmpFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all text-zinc-900" placeholder="Posisi kerja..." />
+                                                </div>
+                                                <div className="col-span-2 sm:col-span-1">
+                                                    <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">Departemen</label>
+                                                    <input type="text" name="department" value={empFormData.department || ''} onChange={handleEmpFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all text-zinc-900" placeholder="Nama departemen..." />
+                                                </div>
+                                                <div className="col-span-2 sm:col-span-1">
+                                                    <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">Lokasi / Site</label>
+                                                    <input type="text" name="site" value={empFormData.site || ''} onChange={handleEmpFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all text-zinc-900" placeholder="Area kerja..." />
+                                                </div>
+                                                <div className="col-span-2 sm:col-span-1">
+                                                    <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">Nama Atasan</label>
+                                                    <input type="text" name="supervisor" value={empFormData.supervisor || ''} onChange={handleEmpFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all text-zinc-900" placeholder="Nama atasan..." />
+                                                </div>
+                                                
+                                                <div className="col-span-2 mt-4 pt-5 border-t-2 border-zinc-100 flex gap-3">
+                                                    <button onClick={handleSaveEmployee} className="flex-1 bg-zinc-900 text-amber-500 py-3.5 rounded text-sm font-black hover:bg-zinc-800 transition-colors shadow-md uppercase tracking-widest">
+                                                        <i className="fa-solid fa-save mr-2"></i> {editingEmpId ? 'Update Master' : 'Simpan Personel'}
+                                                    </button>
+                                                    {editingEmpId && (
+                                                        <button onClick={() => {setEmpFormData({ name: '', nik: '', position: '', department: '', site: '', supervisor: '' }); setEditingEmpId(null);}} className="px-6 py-3.5 bg-white border-2 border-zinc-300 text-zinc-600 rounded text-sm font-black hover:bg-zinc-100 transition-colors uppercase tracking-widest">
+                                                            Batal
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 overflow-hidden">
+                                    <div className="w-full overflow-x-auto smooth-scroll">
+                                        <table className="w-full text-sm text-left border-collapse">
+                                            <thead className="bg-zinc-800 text-zinc-200 border-b-4 border-amber-500">
+                                                <tr>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest">Identitas Personil</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest">Jabatan & Dept</th>
+                                                    <th className="py-4 px-5 font-bold text-[10px] uppercase tracking-widest">Area / Site</th>
+                                                    <th className="py-4 px-5 font-bold text-[10px] uppercase tracking-widest">Atasan Langsung</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest text-center w-32 border-l border-zinc-700">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-zinc-200">
+                                                {masterEmployees.map(emp => (
+                                                    <tr key={emp.id} className="hover:bg-amber-50 transition-colors group">
+                                                        <td className="py-4 px-5">
+                                                            <div className="font-black text-zinc-900">{emp.name}</div>
+                                                            <div className="text-[11px] text-zinc-500 font-bold tracking-widest mt-1"><i className="fa-solid fa-fingerprint mr-1 text-zinc-300"></i>{emp.nik}</div>
+                                                        </td>
+                                                        <td className="py-4 px-5">
+                                                            <div className="font-bold text-zinc-800 text-xs">{emp.position}</div>
+                                                            <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-1">{emp.department}</div>
+                                                        </td>
+                                                        <td className="py-4 px-5 text-zinc-700 text-xs font-bold">{emp.site}</td>
+                                                        <td className="py-4 px-5 text-zinc-600 text-xs font-semibold">{emp.supervisor}</td>
+                                                        <td className="py-4 px-5 text-center border-l border-zinc-100">
+                                                            <div className="flex justify-center gap-2">
+                                                                <button onClick={() => {handleEditEmployee(emp); window.scrollTo({top: 0, behavior: 'smooth'});}} className="w-8 h-8 rounded bg-white border border-zinc-300 text-zinc-600 hover:text-white hover:bg-blue-600 hover:border-blue-600 transition-all shadow-sm"><i className="fa-solid fa-pen text-[11px]"></i></button>
+                                                                <button onClick={() => confirmDeleteEmployee(emp.id)} className="w-8 h-8 rounded bg-white border border-zinc-300 text-zinc-600 hover:text-white hover:bg-red-600 hover:border-red-600 transition-all shadow-sm"><i className="fa-solid fa-trash text-[11px]"></i></button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                                {masterEmployees.length === 0 && <tr><td colSpan="5" className="py-20 text-center text-zinc-400 font-bold tracking-widest uppercase text-xs"><i className="fa-solid fa-users text-4xl block mb-4 text-zinc-200"></i>Belum ada personil terdaftar.<br/>Lakukan Import via Excel.</td></tr>}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ======================================================================
+                            TAB: FORM EVALUASI (INSPEKSI)
+                        ====================================================================== */}
+                        {activeTab === 'form' && (
+                            <div className="animate-fade-in space-y-6 md:space-y-8 max-w-6xl mx-auto">
+                                
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 overflow-visible border-t-8 border-t-zinc-900">
+                                    <div className="p-6 border-b-2 border-zinc-100 flex justify-between items-center bg-zinc-50">
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-12 h-12 bg-amber-500 text-zinc-900 rounded flex items-center justify-center text-2xl font-black shadow-inner">
+                                                <i className="fa-solid fa-id-card-clip"></i>
+                                            </div>
+                                            <div>
+                                                <h1 className="text-xl font-black text-zinc-900 uppercase tracking-tight leading-none mb-1">Profil Karyawan</h1>
+                                                <p className="text-[11px] text-zinc-500 font-bold tracking-widest">Tentukan target personel yang akan diinspeksi.</p>
+                                            </div>
+                                        </div>
+                                        <button onClick={() => setIsEditingHeader(!isEditingHeader)} 
+                                            className={`px-5 py-3 rounded text-[11px] font-black uppercase tracking-widest flex items-center gap-2 transition-all border-2 ${isEditingHeader ? 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-100 shadow-sm' : 'bg-amber-100 text-amber-800 border-amber-400 shadow-inner'}`}>
+                                            <i className={isEditingHeader ? "fa-solid fa-lock text-zinc-400 text-sm" : "fa-solid fa-pen text-amber-600 text-sm"}></i> 
+                                            <span className="hidden sm:inline">{isEditingHeader ? 'Kunci Profil' : 'Mode Edit'}</span>
+                                        </button>
+                                    </div>
+
+                                    <div className="p-6">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                            
+                                            <div className="flex flex-col gap-1.5 relative z-[60]">
+                                                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Pilih Nama Karyawan <span className="text-red-500">*</span></label>
+                                                {isEditingHeader ? (
+                                                    <SearchableDropdown options={employeeNamesOptions} value={employeeData.name} onChange={handleEmployeeSelect} placeholder="Ketik atau pilih nama..." icon="fa-hard-hat" allowCustom={false} />
+                                                ) : <div className="px-4 py-3 bg-zinc-100 border-2 border-zinc-200 rounded text-sm font-black text-zinc-800 shadow-inner">{employeeData.name || '-'}</div>}
+                                            </div>
+
+                                            <div className="flex flex-col gap-1.5 relative z-[50]">
+                                                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">NIK / Badge <span className="text-red-500">*</span></label>
+                                                {isEditingHeader ? (
+                                                    <div className="relative">
+                                                        <select name="nik" value={employeeData.nik} onChange={handleHeaderChange} className="w-full px-4 py-3.5 bg-white border-2 border-zinc-300 rounded text-sm font-bold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 appearance-none text-zinc-800">
+                                                            <option value="">Pilih NIK...</option>
+                                                            {[...new Set(masterEmployees.map(e=>e.nik))].filter(Boolean).sort().map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                                        </select>
+                                                        <i className="fa-solid fa-chevron-down absolute right-4 top-4 text-zinc-400 text-xs pointer-events-none"></i>
+                                                    </div>
+                                                ) : <div className="px-4 py-3 bg-zinc-100 border-2 border-zinc-200 rounded text-sm font-black text-zinc-800 shadow-inner">{employeeData.nik || '-'}</div>}
+                                            </div>
+                                            
+                                            <div className="flex flex-col gap-1.5 relative z-[45]">
+                                                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Departemen</label>
+                                                {isEditingHeader ? (
+                                                    <div className="relative">
+                                                        <select name="department" value={employeeData.department} onChange={handleHeaderChange} className="w-full px-4 py-3.5 bg-white border-2 border-zinc-300 rounded text-sm font-bold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 appearance-none text-zinc-800">
+                                                            <option value="">Pilih Departemen...</option>
+                                                            {[...new Set([...masterEmployees.map(e=>e.department), ...mockOptions.departments])].filter(Boolean).sort().map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                                        </select>
+                                                        <i className="fa-solid fa-chevron-down absolute right-4 top-4 text-zinc-400 text-xs pointer-events-none"></i>
+                                                    </div>
+                                                ) : <div className="px-4 py-3 bg-zinc-100 border-2 border-zinc-200 rounded text-sm font-black text-zinc-800 shadow-inner">{employeeData.department || '-'}</div>}
+                                            </div>
+
+                                            <div className="flex flex-col gap-1.5 relative z-[40]">
+                                                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Jabatan</label>
+                                                {isEditingHeader ? (
+                                                    <div className="relative">
+                                                        <select name="position" value={employeeData.position} onChange={handleHeaderChange} className="w-full px-4 py-3.5 bg-white border-2 border-zinc-300 rounded text-sm font-bold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 appearance-none text-zinc-800">
+                                                            <option value="">Pilih Jabatan...</option>
+                                                            {[...new Set([...masterEmployees.map(e=>e.position), ...mockOptions.positions])].filter(Boolean).sort().map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                                        </select>
+                                                        <i className="fa-solid fa-chevron-down absolute right-4 top-4 text-zinc-400 text-xs pointer-events-none"></i>
+                                                    </div>
+                                                ) : <div className="px-4 py-3 bg-zinc-100 border-2 border-zinc-200 rounded text-sm font-black text-zinc-800 shadow-inner">{employeeData.position || '-'}</div>}
+                                            </div>
+
+                                            <div className="flex flex-col gap-1.5 relative z-[35]">
+                                                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Lokasi / Site</label>
+                                                {isEditingHeader ? (
+                                                    <div className="relative">
+                                                        <select name="site" value={employeeData.site} onChange={handleHeaderChange} className="w-full px-4 py-3.5 bg-white border-2 border-zinc-300 rounded text-sm font-bold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 appearance-none text-zinc-800">
+                                                            <option value="">Pilih Site...</option>
+                                                            {[...new Set([...masterEmployees.map(e=>e.site), ...mockOptions.sites])].filter(Boolean).sort().map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                                        </select>
+                                                        <i className="fa-solid fa-chevron-down absolute right-4 top-4 text-zinc-400 text-xs pointer-events-none"></i>
+                                                    </div>
+                                                ) : <div className="px-4 py-3 bg-zinc-100 border-2 border-zinc-200 rounded text-sm font-black text-zinc-800 shadow-inner">{employeeData.site || '-'}</div>}
+                                            </div>
+
+                                            <div className="flex flex-col gap-1.5 relative z-[30]">
+                                                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Pengawas (Bisa Diketik Langsung)</label>
+                                                {isEditingHeader ? (
+                                                    <SearchableDropdown 
+                                                        options={supervisorOptions} 
+                                                        value={employeeData.supervisor} 
+                                                        onChange={(val) => setEmployeeData({...employeeData, supervisor: val})} 
+                                                        placeholder="Cari atau ketik nama..." 
+                                                        icon="fa-user-tie" 
+                                                        allowCustom={true} 
+                                                    />
+                                                ) : <div className="px-4 py-3 bg-zinc-100 border-2 border-zinc-200 rounded text-sm font-black text-zinc-800 shadow-inner">{employeeData.supervisor || '-'}</div>}
+                                            </div>
+
+                                            <div className="flex flex-col gap-1.5 lg:col-span-3 relative z-[20]">
+                                                <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Periode Evaluasi</label>
+                                                {isEditingHeader ? (
+                                                    <div className="relative">
+                                                        <i className="fa-regular fa-calendar absolute left-4 top-4 text-zinc-400"></i>
+                                                        <input type="text" name="period" value={employeeData.period || ''} onChange={handleHeaderChange} className="w-full pl-11 pr-4 py-3.5 bg-white border-2 border-zinc-300 rounded text-sm font-bold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-zinc-800" placeholder="Contoh: Q1 2026 (Jan - Mar)" />
+                                                    </div>
+                                                ) : <div className="px-4 py-3 bg-zinc-100 border-2 border-zinc-200 rounded text-sm font-black text-zinc-800 shadow-inner">{employeeData.period || '-'}</div>}
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Bagian Radar & Eksekusi */}
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    <div className="lg:col-span-1 space-y-6">
+                                        <div className="bg-zinc-950 rounded shadow-2xl border-2 border-zinc-800 p-8 flex flex-col items-center justify-center text-center relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-bl-full"></div>
+                                            <p className="text-[11px] font-black text-amber-500 uppercase tracking-widest mb-3 z-10"><i className="fa-solid fa-ranking-star mr-1.5"></i> Grand Total Score</p>
+                                            <div className={`text-7xl font-black tabular-nums tracking-tighter mb-6 z-10 ${totalFinalScore >= 85 ? 'text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.5)]' : totalFinalScore >= 70 ? 'text-sky-400 drop-shadow-[0_0_12px_rgba(56,189,248,0.5)]' : totalFinalScore >= 50 ? 'text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.5)]' : 'text-rose-500 drop-shadow-[0_0_12px_rgba(244,63,94,0.5)]'}`}>
+                                                {totalFinalScore.toFixed(2)}
+                                            </div>
+                                            <button onClick={handleSaveRecord} disabled={isSavingRecord} className="w-full bg-amber-500 text-zinc-950 py-4 rounded font-black text-sm hover:bg-amber-400 active:scale-[0.98] transition-all disabled:opacity-70 flex items-center justify-center gap-2 shadow-[0_4px_0_#d97706] active:shadow-none active:translate-y-1 uppercase tracking-widest z-10">
+                                                {isSavingRecord ? <i className="fa-solid fa-gear fa-spin text-lg"></i> : <i className="fa-solid fa-floppy-disk text-lg"></i>}
+                                                {editingId ? 'Update Data' : 'Simpan Evaluasi'}
+                                            </button>
+                                            {editingId && (
+                                                <button onClick={resetForm} className="w-full mt-4 bg-zinc-800 text-zinc-300 border-2 border-zinc-700 py-3 rounded font-bold text-xs hover:bg-zinc-700 transition-all uppercase tracking-widest z-10">
+                                                    Batalkan Edit
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        <div className="bg-white rounded shadow-sm border-2 border-zinc-200 p-5">
+                                            <p className="text-[11px] font-black text-zinc-500 uppercase tracking-widest mb-4 flex items-center gap-2 border-b-2 border-zinc-100 pb-3"><i className="fa-solid fa-radar text-amber-500 text-base"></i> Analisis Performa</p>
+                                            <PerformanceChart categories={categories} />
+                                        </div>
+                                    </div>
+
+                                    {/* Tabel Evaluasi per Kategori */}
+                                    <div className="lg:col-span-2 space-y-6">
+                                        {categories.map((cat, i) => (
+                                            <div key={cat.id} className="bg-white rounded shadow-sm border-2 border-zinc-200 overflow-hidden flex flex-col">
+                                                <div className="bg-zinc-900 text-white px-5 py-4 flex justify-between items-center border-l-8 border-amber-500">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-7 h-7 rounded bg-zinc-800 text-amber-500 flex items-center justify-center font-black text-sm shadow-inner border border-zinc-700">{i + 1}</div>
+                                                        <h3 className="font-black text-sm uppercase tracking-widest">{cat.name}</h3>
+                                                    </div>
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="hidden sm:flex flex-col text-right">
+                                                            <span className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest">Nilai Aktual</span>
+                                                            <span className="font-black text-amber-400 text-base tabular-nums">{calculateCategoryScores(cat).weightedScore.toFixed(2)}</span>
+                                                        </div>
+                                                        <span className="text-[10px] font-black uppercase bg-zinc-800 px-3 py-1.5 rounded border border-zinc-700 text-amber-500">Bobot: {cat.weight}%</span>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="flex flex-col flex-1">
+                                                    <div className="md:hidden flex flex-col p-3 gap-3 bg-zinc-100">
+                                                        {cat.indicators.map((ind, idx) => (
+                                                            <div key={ind.id} className="bg-white p-4 rounded border-2 border-zinc-200 shadow-sm flex flex-col gap-3">
+                                                                <div className="flex justify-between items-start gap-2">
+                                                                    <span className="font-bold text-sm text-zinc-800 leading-snug"><span className="text-zinc-400 font-black mr-1">{idx+1}.</span>{ind.name}</span>
+                                                                    <div className="bg-zinc-100 px-3 py-1.5 rounded border-2 border-zinc-300 font-black text-sm text-zinc-800 tabular-nums shrink-0 shadow-inner">{ind.grade ? GRADES[ind.grade].value : '-'}</div>
+                                                                </div>
+                                                                <div className="flex justify-between gap-2 mt-2">
+                                                                    {Object.keys(GRADES).map(g => (
+                                                                        <button key={g} onClick={() => handleGradeChange(cat.id, ind.id, g)} 
+                                                                            className={`grade-btn flex-1 py-2.5 rounded flex flex-col items-center justify-center border-2 font-black shadow-sm
+                                                                            ${ind.grade === g ? `${GRADES[g].color} border-transparent` : 'bg-zinc-50 border-zinc-200 text-zinc-400 hover:bg-zinc-100 hover:border-zinc-300 hover:text-zinc-600'}`}>
+                                                                            <span className="text-lg">{g}</span>
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+
+                                                    <div className="hidden md:block w-full overflow-x-auto">
+                                                        <table className="w-full text-sm text-left border-collapse">
+                                                            <thead>
+                                                                <tr className="bg-zinc-50 border-b-2 border-zinc-200">
+                                                                    <th className="py-3 px-4 w-12 text-center text-zinc-500 font-black text-[10px] uppercase tracking-widest">No</th>
+                                                                    <th className="py-3 px-4 text-zinc-500 font-black text-[10px] uppercase tracking-widest">Uraian Indikator</th>
+                                                                    <th className="py-3 px-4 text-center text-zinc-500 font-black text-[10px] uppercase tracking-widest border-l-2 border-zinc-200" colSpan="5">Panel Input Nilai</th>
+                                                                    <th className="py-3 px-4 w-20 text-center text-zinc-500 font-black text-[10px] uppercase tracking-widest border-l-2 border-zinc-200 bg-zinc-100">Poin</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody className="divide-y divide-zinc-200">
+                                                                {cat.indicators.map((ind, idx) => (
+                                                                    <tr key={ind.id} className="hover:bg-amber-50/30 transition-colors">
+                                                                        <td className="py-2.5 px-4 text-center font-black text-zinc-400 text-xs">{idx + 1}</td>
+                                                                        <td className="py-2.5 px-4 font-bold text-zinc-700 text-sm">{ind.name}</td>
+                                                                        
+                                                                        <td className="py-2 px-1 border-l-2 border-zinc-100 w-11">
+                                                                            <button onClick={() => handleGradeChange(cat.id, ind.id, 'A')} title="A = 100" className={`grade-btn w-full h-10 rounded flex items-center justify-center font-black text-sm border-2 ${ind.grade === 'A' ? `${GRADES['A'].color} border-transparent` : 'bg-white border-zinc-300 text-zinc-400 hover:border-emerald-500 hover:text-emerald-600 hover:bg-emerald-50'}`}>A</button>
+                                                                        </td>
+                                                                        <td className="py-2 px-1 w-11">
+                                                                            <button onClick={() => handleGradeChange(cat.id, ind.id, 'B')} title="B = 85" className={`grade-btn w-full h-10 rounded flex items-center justify-center font-black text-sm border-2 ${ind.grade === 'B' ? `${GRADES['B'].color} border-transparent` : 'bg-white border-zinc-300 text-zinc-400 hover:border-sky-500 hover:text-sky-600 hover:bg-sky-50'}`}>B</button>
+                                                                        </td>
+                                                                        <td className="py-2 px-1 w-11">
+                                                                            <button onClick={() => handleGradeChange(cat.id, ind.id, 'C')} title="C = 70" className={`grade-btn w-full h-10 rounded flex items-center justify-center font-black text-sm border-2 ${ind.grade === 'C' ? `${GRADES['C'].color} border-transparent` : 'bg-white border-zinc-300 text-zinc-400 hover:border-amber-500 hover:text-amber-600 hover:bg-amber-50'}`}>C</button>
+                                                                        </td>
+                                                                        <td className="py-2 px-1 w-11">
+                                                                            <button onClick={() => handleGradeChange(cat.id, ind.id, 'D')} title="D = 50" className={`grade-btn w-full h-10 rounded flex items-center justify-center font-black text-sm border-2 ${ind.grade === 'D' ? `${GRADES['D'].color} border-transparent` : 'bg-white border-zinc-300 text-zinc-400 hover:border-orange-500 hover:text-orange-600 hover:bg-orange-50'}`}>D</button>
+                                                                        </td>
+                                                                        <td className="py-2 px-1 w-11 pr-4">
+                                                                            <button onClick={() => handleGradeChange(cat.id, ind.id, 'E')} title="E = 40" className={`grade-btn w-full h-10 rounded flex items-center justify-center font-black text-sm border-2 ${ind.grade === 'E' ? `${GRADES['E'].color} border-transparent` : 'bg-white border-zinc-300 text-zinc-400 hover:border-rose-500 hover:text-rose-600 hover:bg-rose-50'}`}>E</button>
+                                                                        </td>
+
+                                                                        <td className="py-2.5 px-4 text-center border-l-2 border-zinc-200 bg-zinc-50">
+                                                                            <div className="font-black text-zinc-900 tabular-nums bg-white border-2 border-zinc-300 rounded py-1.5 px-2 inline-block min-w-[3.5rem] shadow-inner text-sm">{ind.grade ? GRADES[ind.grade].value : '-'}</div>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ======================================================================
+                            TAB: DATABASE
+                        ====================================================================== */}
+                        {activeTab === 'database' && (
+                            <div className="animate-fade-in space-y-6 max-w-7xl mx-auto">
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-l-8 border-l-zinc-800">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-12 h-12 bg-zinc-100 text-zinc-800 rounded flex items-center justify-center text-xl shadow-inner border border-zinc-300">
+                                            <i className="fa-solid fa-server"></i>
+                                        </div>
+                                        <div>
+                                            <h2 className="text-xl font-black text-zinc-800 tracking-tight leading-none mb-1">Database Evaluasi</h2>
+                                            <div className="text-xs text-zinc-500 font-bold tracking-wide uppercase">Total Dokumen: <span className="text-amber-600">{savedRecords.length} Data</span></div>
+                                        </div>
+                                    </div>
+                                    <button onClick={exportToExcel} disabled={savedRecords.length===0} className="w-full sm:w-auto bg-emerald-600 text-white hover:bg-emerald-700 px-6 py-3 rounded text-sm font-black flex items-center justify-center gap-2 shadow-[0_4px_0_#047857] active:shadow-none active:translate-y-1 transition-all disabled:opacity-50 uppercase tracking-widest">
+                                        <i className="fa-solid fa-file-excel text-lg"></i> Download Excel
+                                    </button>
+                                </div>
+
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 overflow-hidden">
+                                    <div className="w-full overflow-x-auto smooth-scroll">
+                                        <table className="w-full text-sm text-left border-collapse">
+                                            <thead className="bg-zinc-800 text-white border-b-4 border-amber-500">
+                                                <tr>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest w-32">Waktu Input</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest">Karyawan</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest">Jabatan / Dept</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest">Atasan / Pengawas</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest">Site</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest text-center w-24">Final Skor</th>
+                                                    <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest text-center w-32 border-l border-zinc-700">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-zinc-200">
+                                                {savedRecords.map(r => (
+                                                    <tr key={r.id} className="hover:bg-amber-50 transition-colors group">
+                                                        <td className="py-3 px-5 text-zinc-500 text-xs font-bold">{r.dateSaved.split(' ')[0]}</td>
+                                                        <td className="py-3 px-5">
+                                                            <div className="font-black text-zinc-900">{r.employeeData.name}</div>
+                                                            <div className="text-[10px] text-zinc-400 font-bold tracking-widest mt-1"><i className="fa-solid fa-fingerprint mr-1 text-zinc-300"></i>{r.employeeData.nik}</div>
+                                                        </td>
+                                                        <td className="py-3 px-5">
+                                                            <div className="font-bold text-zinc-800 text-xs">{r.employeeData.position}</div>
+                                                            <div className="text-[10px] text-zinc-500 uppercase tracking-wider font-bold mt-1">{r.employeeData.department}</div>
+                                                        </td>
+                                                        {/* KOLOM BARU UNTUK NAMA PENGAWAS */}
+                                                        <td className="py-3 px-5 text-zinc-700 text-xs font-bold bg-zinc-50/50">{r.employeeData.supervisor || '-'}</td>
+                                                        <td className="py-3 px-5 text-zinc-700 text-xs font-bold">{r.employeeData.site}</td>
+                                                        <td className="py-3 px-5 text-center">
+                                                            <span className={`inline-flex px-2.5 py-1.5 rounded text-xs font-black tabular-nums border-2 shadow-inner ${r.finalScore >= 85 ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : r.finalScore >= 70 ? 'bg-sky-50 text-sky-700 border-sky-300' : r.finalScore >= 50 ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-rose-50 text-rose-700 border-rose-300'}`}>
+                                                                {r.finalScore.toFixed(2)}
+                                                            </span>
+                                                        </td>
+                                                        <td className="py-3 px-5 text-center border-l border-zinc-100">
+                                                            <div className="flex justify-center gap-2">
+                                                                <button onClick={() => {setEmployeeData(r.employeeData); setCategories(r.categories); setEditingId(r.id); setIsEditingHeader(false); setActiveTab('form');}} className="w-8 h-8 rounded bg-white border border-zinc-300 text-zinc-600 hover:text-white hover:border-blue-600 hover:bg-blue-600 transition-colors shadow-sm"><i className="fa-solid fa-pen text-xs"></i></button>
+                                                                {(currentUser.role === 'Super Admin' || currentUser.role === 'Admin') && (
+                                                                    <button onClick={() => confirmDeleteRecord(r.id)} className="w-8 h-8 rounded bg-white border border-zinc-300 text-zinc-600 hover:text-white hover:border-red-600 hover:bg-red-600 transition-colors shadow-sm"><i className="fa-solid fa-trash text-xs"></i></button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                                {savedRecords.length === 0 && <tr><td colSpan="7" className="py-16 text-center text-zinc-400 font-bold tracking-widest uppercase"><i className="fa-solid fa-box-open text-4xl mb-4 block text-zinc-300"></i>Belum ada data evaluasi.</td></tr>}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ======================================================================
+                            TAB: OTORITAS AKSES (USERS)
+                        ====================================================================== */}
+                        {activeTab === 'users' && currentUser.role === 'Super Admin' && (
+                            <div className="animate-fade-in space-y-6 max-w-5xl mx-auto">
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 p-5 flex items-center gap-4 border-l-8 border-l-zinc-800">
+                                    <div className="w-12 h-12 bg-zinc-100 text-zinc-800 rounded flex items-center justify-center text-xl shadow-inner border border-zinc-300"><i className="fa-solid fa-shield-halved"></i></div>
+                                    <div>
+                                        <h2 className="text-xl font-black text-zinc-800 tracking-tight leading-none mb-1">Otoritas Akses Sistem</h2>
+                                        <div className="text-xs text-zinc-500 font-bold tracking-wide uppercase">Kelola kredensial akun pengguna sistem.</div>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    <div className="lg:col-span-1">
+                                        <div className="bg-white border-2 border-zinc-200 rounded p-6 shadow-sm sticky top-24">
+                                            <div className="flex items-center gap-2 mb-5 border-b-2 border-zinc-100 pb-3">
+                                                <i className={`fa-solid ${editingUserId ? 'fa-user-pen text-amber-500' : 'fa-user-plus text-zinc-400'} text-xl`}></i>
+                                                <h3 className="font-black text-zinc-800 text-sm uppercase tracking-wider">{editingUserId ? 'Edit Akses' : 'User Baru'}</h3>
+                                            </div>
+
+                                            <div className="space-y-4">
+                                                <div>
+                                                    <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">ID Login <span className="text-red-500">*</span></label>
+                                                    <input type="text" name="username" value={userFormData.username} onChange={handleUserFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all disabled:opacity-50" disabled={editingUserId && userFormData.username === 'admin'} />
+                                                </div>
+                                                <div>
+                                                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5 block">{editingUserId ? 'Ganti Sandi (Opsional)' : 'Sandi Baru *'}</label>
+                                                    <input type="password" name="password" value={userFormData.password} onChange={handleUserFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all" placeholder="••••••••" />
+                                                </div>
+                                                <div>
+                                                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5 block">Nama Lengkap <span className="text-red-500">*</span></label>
+                                                    <input type="text" name="fullName" value={userFormData.fullName} onChange={handleUserFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all" />
+                                                </div>
+                                                <div>
+                                                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5 block">Tingkat Akses</label>
+                                                    <div className="relative">
+                                                        <select name="role" value={userFormData.role} onChange={handleUserFormChange} className="w-full px-3 py-3 bg-zinc-50 border border-zinc-300 rounded text-sm font-black focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all appearance-none disabled:opacity-50 text-zinc-800" disabled={editingUserId && userFormData.username === 'admin'}>
+                                                            {mockOptions.roles.map(r => <option key={r} value={r}>{r}</option>)}
+                                                        </select>
+                                                        <i className="fa-solid fa-chevron-down absolute right-4 top-4 text-zinc-400 text-xs pointer-events-none"></i>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="pt-4 mt-4 border-t-2 border-zinc-100 flex flex-col gap-2">
+                                                    <button onClick={handleSaveUser} className="w-full bg-zinc-900 text-amber-500 py-3.5 rounded text-sm font-black hover:bg-zinc-800 transition-colors shadow-md uppercase tracking-widest">
+                                                        <i className="fa-solid fa-save mr-1.5"></i> {editingUserId ? 'Simpan' : 'Buat Akun'}
+                                                    </button>
+                                                    {editingUserId && (
+                                                        <button onClick={() => {setUserFormData({ username: '', password: '', fullName: '', role: 'User' }); setEditingUserId(null);}} className="w-full px-4 py-3 bg-white border-2 border-zinc-300 text-zinc-600 rounded text-sm font-black hover:bg-zinc-100 transition-colors uppercase tracking-widest">
+                                                            Batal
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="lg:col-span-2 bg-white rounded shadow-sm border-2 border-zinc-200 overflow-hidden">
+                                        <div className="w-full overflow-x-auto smooth-scroll">
+                                            <table className="w-full text-sm text-left border-collapse">
+                                                <thead className="bg-zinc-800 text-white border-b-4 border-amber-500">
+                                                    <tr>
+                                                        <th className="py-4 px-5 font-black text-[10px] uppercase tracking-widest">Akun / Profil</th>
+                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest w-32">Role Akses</th>
+                                                        <th className="py-4 px-4 font-black text-[10px] uppercase tracking-widest text-center w-28 border-l border-zinc-700">Aksi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-zinc-200">
+                                                    {usersList.map(u => (
+                                                        <tr key={u.id} className="hover:bg-amber-50 transition-colors group">
+                                                            <td className="py-4 px-5">
+                                                                <div className="flex items-center gap-3">
+                                                                    <div className={`w-10 h-10 rounded flex items-center justify-center text-lg font-black shrink-0 border border-zinc-300 shadow-inner ${u.role === 'Super Admin' ? 'bg-amber-100 text-amber-700' : u.role === 'Admin' ? 'bg-sky-100 text-sky-700' : 'bg-zinc-100 text-zinc-600'}`}>
+                                                                        {u.fullName.charAt(0).toUpperCase()}
+                                                                    </div>
+                                                                    <div>
+                                                                        <div className="font-black text-zinc-900 leading-tight">{u.fullName}</div>
+                                                                        <div className="text-[11px] text-zinc-500 mt-1 font-bold tracking-widest uppercase"><i className="fa-solid fa-fingerprint mr-1 text-zinc-300"></i>{u.username}</div>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-4 px-4">
+                                                                <span className={`inline-flex px-2.5 py-1 rounded text-[10px] font-black uppercase tracking-wider border-2 ${u.role === 'Super Admin' ? 'bg-amber-50 text-amber-700 border-amber-300' : u.role === 'Admin' ? 'bg-sky-50 text-sky-700 border-sky-300' : 'bg-zinc-50 text-zinc-600 border-zinc-300'}`}>{u.role}</span>
+                                                            </td>
+                                                            <td className="py-4 px-4 text-center border-l border-zinc-100 opacity-80 group-hover:opacity-100 transition-opacity">
+                                                                <div className="flex justify-center gap-2">
+                                                                    <button onClick={() => handleEditUser(u)} className="w-8 h-8 rounded bg-white border border-zinc-300 text-zinc-600 hover:text-white hover:bg-blue-600 hover:border-blue-600 transition-all shadow-sm"><i className="fa-solid fa-pen text-xs"></i></button>
+                                                                    {u.username !== 'admin' ? (
+                                                                        <button onClick={() => confirmDeleteUser(u.id)} className="w-8 h-8 rounded bg-white border border-zinc-300 text-zinc-600 hover:text-white hover:bg-red-600 hover:border-red-600 transition-all shadow-sm"><i className="fa-solid fa-trash text-xs"></i></button>
+                                                                    ) : (
+                                                                        <div className="w-8 h-8 flex items-center justify-center text-zinc-300 bg-zinc-50 rounded border border-zinc-200" title="Protected Account"><i className="fa-solid fa-lock text-xs"></i></div>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ======================================================================
+                            TAB: AUDIT LOGS
+                        ====================================================================== */}
+                        {activeTab === 'audit' && currentUser.role === 'Super Admin' && (
+                            <div className="animate-fade-in space-y-6 max-w-7xl mx-auto">
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 p-5 flex items-center gap-4 border-l-8 border-l-zinc-800">
+                                    <div className="w-12 h-12 bg-zinc-800 text-amber-500 rounded flex items-center justify-center text-xl shadow-inner border border-zinc-700"><i className="fa-solid fa-terminal"></i></div>
+                                    <div>
+                                        <h2 className="text-xl font-black text-zinc-800 tracking-tight leading-none mb-1">Catatan Aktivitas Sistem (Log)</h2>
+                                        <div className="text-xs text-zinc-500 font-bold tracking-wide uppercase">Jejak terekam otomatis oleh server.</div>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded shadow-sm border-2 border-zinc-200 overflow-hidden">
+                                    <div className="w-full overflow-x-auto smooth-scroll">
+                                        <table className="w-full text-sm text-left border-collapse">
+                                            <thead className="bg-zinc-800 text-white border-b-4 border-amber-500">
+                                                <tr>
+                                                    <th className="py-3 px-4 font-bold text-[10px] uppercase tracking-widest w-40">Timestamp</th>
+                                                    <th className="py-3 px-4 font-bold text-[10px] uppercase tracking-widest w-32">Pengguna</th>
+                                                    <th className="py-3 px-4 font-bold text-[10px] uppercase tracking-widest w-24">Command</th>
+                                                    <th className="py-3 px-4 font-bold text-[10px] uppercase tracking-widest w-40">Target Modul</th>
+                                                    <th className="py-3 px-4 font-bold text-[10px] uppercase tracking-widest">Detail Output</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-zinc-200 font-mono text-[11px]">
+                                                {auditLogs.map((log, i) => (
+                                                    <tr key={i} className="hover:bg-zinc-50 transition-colors">
+                                                        <td className="py-3 px-5 text-zinc-500 font-bold tracking-tight">{log.timestamp}</td>
+                                                        <td className="py-3 px-5 font-black text-zinc-800">{log.user}</td>
+                                                        <td className="py-3 px-5">
+                                                            <span className={`inline-flex px-2 py-1 rounded font-black border uppercase tracking-wider text-[10px] ${log.action === 'ADD' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : log.action === 'EDIT' ? 'bg-blue-50 text-blue-700 border-blue-300' : log.action === 'DELETE' ? 'bg-red-50 text-red-700 border-red-300' : log.action === 'LOGIN' ? 'bg-purple-50 text-purple-700 border-purple-300' : log.action === 'IMPORT' ? 'bg-amber-50 text-amber-700 border-amber-300' : 'bg-zinc-100 text-zinc-600 border-zinc-300'}`}>{log.action}</span>
+                                                        </td>
+                                                        <td className="py-3 px-5 text-zinc-700 font-bold">{log.module}</td>
+                                                        <td className="py-3 px-5 text-zinc-600 font-sans font-medium text-xs">{log.details}</td>
+                                                    </tr>
+                                                ))}
+                                                {auditLogs.length === 0 && <tr><td colSpan="5" className="py-16 text-center text-zinc-400 font-sans font-bold tracking-widest uppercase"><i className="fa-solid fa-server text-4xl mb-4 text-zinc-200 block"></i>Sistem belum mencatat histori.</td></tr>}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+                </div>
+            );
+        };
+
+        const Main = () => {
+            const [user, setUser] = useState(null);
+            const [notification, setNotification] = useState({ show: false, message: '', type: 'success' });
+
+            const showNotification = (message, type = 'success') => {
+                setNotification({ show: true, message, type });
+                setTimeout(() => setNotification({ show: false, message: '', type: 'success' }), 4000);
+            };
+
+            useEffect(() => {
+                const savedSession = localStorage.getItem('epces_user');
+                if (savedSession) setUser(JSON.parse(savedSession));
+            }, []);
+
+            return (
+                <ErrorBoundary>
+                    <Toast notification={notification} />
+                    {!user ? 
+                        <LoginScreen onLoginSuccess={setUser} showNotification={showNotification} /> : 
+                        <DashboardScreen currentUser={user} onLogout={() => { setUser(null); localStorage.removeItem('epces_user'); }} showNotification={showNotification} />
+                    }
+                </ErrorBoundary>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Main />);
+    </script>
+</body>
+</html>
